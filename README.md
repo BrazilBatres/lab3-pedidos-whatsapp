@@ -86,7 +86,9 @@ python eval/evaluar.py --modelos anthropic/claude-haiku-5.5 openai/gpt-6-luna
   pendientes (motivo + opciones), motivos y "pedido exacto" (todo correcto).
 - Cada modelo es un run del experimento `evaluacion-pedidos` con métricas de calidad, latencia
   (p50/p95) y costo (USD reportado por OpenRouter), la tabla por caso y las trazas enlazadas.
-- Resumen en `evidencia/comparacion.md` y resultados por caso en `evidencia/resultados_*.jsonl`.
+- Resumen en `evidencia/comparacion.md`; resultados por caso en `evidencia/haiku/` y `evidencia/luna/`.
+- Si su clave de OpenRouter es nueva, agregue `--rpm 18` para modelos de OpenAI (límite de 20 solicitudes/min).
+- Prueba de MLflow caído: `evidencia/prueba_mlflow_caido.md` (sonda: `eval/sondear_api.py`). Capturas: `evidencia/capturas/`.
 
 ## 5. Estructura
 
@@ -97,7 +99,6 @@ eval/          generar_casos_propios.py · casos_propios.jsonl · evaluar.py
 evidencia/     comparación y capturas de MLflow
 docker/        Dockerfile.api · Dockerfile.mlflow
 DECISIONES.md  decisiones, alternativas y justificación (incluida la elección del modelo)
-GUIA_DEFENSA.md guía de lectura y preguntas probables
 CLAUDE.md      contexto para agentes de programación
 ```
 
@@ -107,6 +108,6 @@ Este proyecto se desarrolló con apoyo de **Claude Code** (modelo Claude Opus 5.
 enunciado. La IA propuso la arquitectura, escribió el código, las pruebas y la documentación
 siguiendo las instrucciones y decisiones del estudiante; el estudiante definió la forma de trabajo,
 tomó las decisiones de alcance y de entorno, configuró credenciales y revisó los resultados.
-La verificación no depende de confiar en la IA: las 127 pruebas, el oráculo de los 84 casos
+La verificación no depende de confiar en la IA: las 128 pruebas, el oráculo de los 84 casos
 publicados y la evaluación en MLflow son evidencia reproducible. Los commits y el PR llevan la
 coautoría (`Co-Authored-By: Claude`).

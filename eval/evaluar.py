@@ -166,6 +166,7 @@ def main():
     monitor = MonitorMLflow(uri=os.environ["MLFLOW_TRACKING_URI"], experimento="evaluacion-pedidos")
     if not monitor.verificar():
         sys.exit(f"MLflow no disponible: {monitor.motivo}")
+    mlflow.set_experiment("evaluacion-pedidos")  # explícito: los runs nunca caen en "Default"
 
     resultados = [evaluar_modelo(m, casos, cat, a.workers, monitor) for m in a.modelos]
 

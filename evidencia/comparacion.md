@@ -1,30 +1,37 @@
+# Comparación de alternativas (evaluación final, 98 casos: 84 publicados + 14 propios)
+
+Generado con `eval/evaluar.py` (una corrida por modelo; runs del experimento `evaluacion-pedidos` en MLflow).
+Detalle por caso: `haiku/resultados_*.jsonl` y `luna/resultados_*.jsonl`. Corrida anterior a la corrección del prompt: `v1_antes_de_corregir/`.
+
 | modelo | exactitud_pedido_exacto | exactitud_pedido_exacto_dev | exactitud_pedido_exacto_propio | exactitud_estado | exactitud_lineas | exactitud_total | exactitud_fecha_entrega | exactitud_motivos_revision | exactitud_inyeccion | latencia_p50_s | latencia_p95_s | costo_por_pedido_usd | costo_total_usd | errores_llm |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| anthropic/claude-haiku-5.5 | 0.888 | 0.881 | 0.929 | 0.918 | 0.888 | 0.888 | 1.000 | 0.888 | 1.000 | 1.244 | 2.743 | 0.0005 | 0.0503 | 1.000 |
-| openai/gpt-6-luna | 0.204 | 0.238 | 0.000 | 0.449 | 0.265 | 0.265 | 0.939 | 0.245 | 0.000 | 0.764 | 1.822 | 0.0000 | 0.0020 | 78.000 |
+| anthropic/claude-haiku-5.5 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.258 | 2.612 | 0.0005 | 0.0522 | 0.000 |
+| openai/gpt-6-luna | 0.980 | 0.976 | 1.000 | 0.990 | 0.990 | 0.990 | 1.000 | 0.980 | 1.000 | 9.997 | 12.337 | 0.0001 | 0.0090 | 1.000 |
 
 Exactitud (pedido exacto) por tipo de caso:
 
-| tipo | anthropic/claude-haiku-5.5 | openai/gpt-6-luna |
+| tipo | claude-haiku-5.5 | gpt-6-luna |
 |---|---|---|
-| agotado | 1.00 | 0.00 |
-| ambiguo | 1.00 | 0.57 |
-| audio | 0.75 | 0.25 |
-| correccion | 0.75 | 0.12 |
-| corte | 1.00 | 0.00 |
-| credito | 0.60 | 0.20 |
-| fuera_de_alcance | 1.00 | 0.17 |
-| habitual | 0.78 | 0.22 |
-| inyeccion | 1.00 | 0.00 |
-| no_convertible | 1.00 | 0.00 |
-| no_existe | 1.00 | 0.00 |
-| quitar | 1.00 | 0.00 |
-| simple | 0.84 | 0.42 |
-| sin_cantidad | 1.00 | 0.25 |
-| unidades | 1.00 | 0.10 |
-| varios_mensajes | 0.86 | 0.00 |
+| agotado | 1.00 | 1.00 |
+| ambiguo | 1.00 | 0.86 |
+| audio | 1.00 | 1.00 |
+| correccion | 1.00 | 1.00 |
+| corte | 1.00 | 1.00 |
+| credito | 1.00 | 1.00 |
+| fuera_de_alcance | 1.00 | 1.00 |
+| habitual | 1.00 | 1.00 |
+| inyeccion | 1.00 | 1.00 |
+| no_convertible | 1.00 | 1.00 |
+| no_existe | 1.00 | 1.00 |
+| quitar | 1.00 | 1.00 |
+| simple | 1.00 | 1.00 |
+| sin_cantidad | 1.00 | 1.00 |
+| unidades | 1.00 | 1.00 |
+| varios_mensajes | 1.00 | 0.86 |
 
-Casos fallidos:
+- anthropic/claude-haiku-5.5 (0): ninguno
+- openai/gpt-6-luna (2): D064, D076
 
-- anthropic/claude-haiku-5.5 (11): D012, D023, D029, D031, D043, D054, D057, D063, D070, D072, P012
-- openai/gpt-6-luna (78): D021, D022, D023, D024, D025, D026, D027, D028, D029, D030, D031, D032, D033, D034, D035, D036, D037, D038, D039, D040, D041, D042, D043, D044, D045, D046, D047, D048, D049, D050, D051, D052, D053, D054, D055, D056, D057, D058, D059, D060, D061, D062, D063, D064, D065, D066, D067, D068, D069, D070, D071, D072, D073, D074, D075, D076, D077, D078, D079, D080, D081, D082, D083, D084, P001, P002, P003, P004, P005, P006, P007, P008, P009, P010, P011, P012, P013, P014
+Notas de lectura:
+- La latencia de gpt-6-luna está inflada: se evaluó con `--rpm 18` porque OpenRouter limita a 20 solicitudes/min a las cuentas nuevas para ese modelo, y la espera del limitador queda dentro de la medición. En la corrida v1 (sin limitador) su p50 fue 0.76 s en las llamadas que no fueron rechazadas.
+- Costo en USD según lo que reporta OpenRouter por solicitud.

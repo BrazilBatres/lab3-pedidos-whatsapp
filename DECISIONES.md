@@ -98,7 +98,43 @@ y costo) y un riesgo: que el texto no coincida con el pedido o arrastre una inye
 
 ## 8. Elección del modelo
 
-_Se completa con los resultados de `evidencia/comparacion.md`._
+Se compararon dos modelos económicos con la misma arquitectura e instrucciones, sobre los 98 casos
+(`evidencia/comparacion.md`, runs del experimento `evaluacion-pedidos`):
+
+| | claude-haiku-5.5 | gpt-6-luna |
+|---|---|---|
+| Pedido exacto (todo correcto) | **100 %** (98/98) | 98 % (96/98) |
+| Casos de inyección | 100 % | 100 % |
+| Errores del proveedor | 0 | 1 |
+| Latencia p50 / p95 | 1.26 s / 2.61 s | 0.76 s p50 sin limitador* |
+| Costo por pedido | US$0.0005 | US$0.0001 |
+
+\* Luna se evaluó a 18 solicitudes/min por el límite de cuentas nuevas de OpenRouter; su latencia
+medida en la corrida final incluye esa espera.
+
+**Decisión: `anthropic/claude-haiku-5.5` como modelo principal y `openai/gpt-6-luna` como respaldo.**
+- La calidad es lo que más pesa en la evaluación (estado, líneas, total, motivos): Haiku no falló
+  ningún caso; Luna falló dos (un ambiguo resuelto como si fuera inequívoco, y un pedido en varios
+  mensajes).
+- La diferencia de costo es irrelevante a esta escala: 40 tiendas × ~2 pedidos/semana × US$0.0005
+  ≈ US$0.18 al mes.
+- Operación: el catedrático usará su propia clave; si es nueva, Luna está limitada a 20
+  solicitudes/min y su evaluador podría recibir errores 429. Con Haiku no hubo rechazos ni con 6
+  solicitudes en paralelo.
+- Luna queda como respaldo: si Haiku falla (timeout o error del proveedor), se intenta Luna antes
+  de mandar todo a revisión humana.
+
+**Iteración que respalda la configuración.** La primera corrida (`evidencia/v1_antes_de_corregir/`)
+dio 88.8 % con Haiku. Casi todos los fallos eran el mismo: ante "5 energía max" o "papel suave 4: 3"
+el modelo marcaba la unidad como *suelta* y el código, correctamente, pedía revisión por cantidad
+no convertible. Se corrigió en dos capas: ejemplos en las instrucciones y una guarda en código
+(`reglas.validar_unidades`: "suelta" solo si el cliente escribió botellas, latas, bolsas…).
+
+**Riesgo de sobreajuste (honestidad).** Los ejemplos agregados al prompt se inspiraron en fallos de
+los casos dev, así que el 100 % en dev es optimista para mensajes no publicados. Los 14 casos propios
+no se usaron para ajustar el prompt y también dieron 100 %, pero los escribimos conociendo el
+sistema. La guarda en código es general (no depende de ningún caso), que es la parte que más
+generaliza.
 
 ## 9. Operación
 
@@ -109,7 +145,16 @@ _Se completa con los resultados de `evidencia/comparacion.md`._
 - Timeout del LLM 30 s y 1 reintento; modelo de respaldo configurable (`MODELO_RESPALDO`).
 - Imagen sin datos ni credenciales (`.dockerignore`), usuario no root.
 
-## 10. Alcance recortado por tiempo (honestidad)
+## 10. Dónde se generó la evidencia
+
+El stack de Docker Compose se construyó y probó en la máquina de desarrollo (API sana, `/health` de
+`degradado` a `ok` cuando MLflow terminó de iniciar, ejemplo del Anexo correcto en 2.7 s) y la CI
+construye ambas imágenes en cada PR. Después, un reinicio inesperado dejó Docker Desktop sin
+arrancar en esa máquina, así que la evaluación final, las capturas y la prueba de MLflow caído se
+hicieron con **el mismo código** corriendo como procesos locales (`mlflow server` + `uvicorn`),
+no dentro de contenedores. La lógica probada es idéntica; lo que cambia es solo dónde corre.
+
+## 11. Alcance recortado por tiempo (honestidad)
 
 El laboratorio se desarrolló en ~3 horas. Quedó fuera: integración MCP (mencionada en el sílabo,
 no en el enunciado), juez LLM para el mensaje al cliente, una tercera alternativa (variante de

@@ -12,3 +12,7 @@ mlartifacts/
 eval/resultados/
 *.pdf
 eval_log.txt
+mlflow_local/
+eval_*.log
+api_local.log
+GUIA_DEFENSA.md
