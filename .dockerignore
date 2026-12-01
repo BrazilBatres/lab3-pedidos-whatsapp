@@ -1,0 +1,10 @@
+.venv
+.git
+datos_publicados
+datos
+lab3.zip
+.env
+mlruns
+mlartifacts
+evidencia
+*.pdf
