@@ -7,7 +7,7 @@ from .catalogo import Catalogo
 from .esquemas import Pendiente, RespuestaPedido, SolicitudPedido
 from .llm import Interprete
 from .observabilidad import MonitorMLflow, ahora, span
-from .reglas import construir_pedido, fecha_entrega, mensaje_cliente
+from .reglas import construir_pedido, fecha_entrega, validar_unidades
 
 log = logging.getLogger("pedidos")
 
@@ -31,7 +31,8 @@ class Servicio:
             s.set_inputs(sol.model_dump())
             try:
                 res = self.interprete.interpretar(sol.mensajes)
-                resp = construir_pedido(self.cat, cliente, sol.fecha_hora, res.extraccion)
+                ext = validar_unidades(res.extraccion, sol.mensajes)
+                resp = construir_pedido(self.cat, cliente, sol.fecha_hora, ext)
                 attrs = {"modelo": res.modelo, "latencia_llm_s": round(res.latencia_s, 3),
                          "tokens_entrada": res.tokens_entrada, "tokens_salida": res.tokens_salida,
                          "costo_usd": res.costo_usd, "extraccion": res.extraccion.model_dump_json()}

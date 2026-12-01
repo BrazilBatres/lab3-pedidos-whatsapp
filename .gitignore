@@ -11,3 +11,4 @@ mlartifacts/
 *.db
 eval/resultados/
 *.pdf
+eval_log.txt

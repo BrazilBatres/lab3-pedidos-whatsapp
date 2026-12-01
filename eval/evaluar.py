@@ -25,6 +25,9 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(RAIZ / ".env")
 os.environ.setdefault("MLFLOW_TRACKING_URI", "http://localhost:5000")
+# La evaluación es por lotes: aquí sí conviene esperar a MLflow (la API usa timeouts cortos).
+os.environ["MLFLOW_HTTP_REQUEST_TIMEOUT"] = "60"
+os.environ["MLFLOW_HTTP_REQUEST_MAX_RETRIES"] = "3"
 
 import mlflow  # noqa: E402
 
@@ -33,6 +36,12 @@ from pedidos.esquemas import SolicitudPedido  # noqa: E402
 from pedidos.llm import InterpreteLLM  # noqa: E402
 from pedidos.observabilidad import MonitorMLflow  # noqa: E402
 from pedidos.servicio import Servicio  # noqa: E402
+
+import threading  # noqa: E402
+
+RPM = 0
+_candado = threading.Lock()
+_ultimo = [0.0]
 
 CAMPOS = ["estado", "lineas", "total", "fecha_entrega", "sustituciones", "pendientes", "motivos_revision"]
 
@@ -86,6 +95,12 @@ def evaluar_modelo(modelo: str, casos: list[dict], cat: Catalogo, workers: int, 
     uso = {}
 
     def medido(mensajes):
+        if RPM:  # respeta límites de solicitudes por minuto del proveedor (cuentas nuevas: 20 rpm)
+            with _candado:
+                espera = _ultimo[0] + 60.0 / RPM - time.monotonic()
+                if espera > 0:
+                    time.sleep(espera)
+                _ultimo[0] = time.monotonic()
         r = original(mensajes)
         uso[tuple(mensajes)] = r
         return r
@@ -141,7 +156,10 @@ def main():
                                                     str(RAIZ / "eval/casos_propios.jsonl")])
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--salida", default=str(RAIZ / "evidencia"))
+    ap.add_argument("--rpm", type=int, default=0, help="máximo de solicitudes por minuto al LLM (0 = sin límite)")
     a = ap.parse_args()
+    global RPM
+    RPM = a.rpm
 
     cat = Catalogo.cargar(RAIZ / "datos_publicados")
     casos = cargar_casos([Path(c) for c in a.casos])

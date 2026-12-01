@@ -6,6 +6,7 @@ Salida: la `RespuestaPedido` del contrato. Ningún texto del cliente llega aquí
 """
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -57,6 +58,23 @@ def a_unidades_venta(cantidad: float | None, unidad: str, upe: int) -> int | Non
     else:
         q = Decimal(str(cantidad))
     return int(q) if q == q.to_integral_value() and q > 0 else None
+
+
+PALABRAS_SUELTAS = re.compile(
+    r"\b(botell\w*|lat(a|as|itas?)\b|bols\w*|sobre(s|citos?)\b|unidad\w*|rollos?|piezas?|docenas?)", re.I)
+
+
+def validar_unidades(ext: Extraccion, mensajes: list[str]) -> Extraccion:
+    """Guarda sobre la salida del LLM: 'suelta'/'docena' solo si el cliente escribió esa unidad.
+
+    Si en ningún mensaje aparece una palabra de unidad suelta, el número se refiere a unidades de
+    venta (política §2: "si el mensaje no dice la unidad, la cantidad se refiere a la unidad de venta").
+    """
+    texto = " ".join(mensajes)
+    if PALABRAS_SUELTAS.search(texto):
+        return ext
+    items = [i.model_copy(update={"unidad": "venta"}) if i.unidad != "venta" else i for i in ext.items]
+    return ext.model_copy(update={"items": items})
 
 
 def construir_pedido(

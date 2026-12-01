@@ -98,6 +98,13 @@ def test_fecha_entrega_corte_y_ruta(cat, fh, esperado):
     assert pedir(cat, ext(item("kola", ["B01"], 1)), fh=fh).fecha_entrega == esperado
 
 
+def test_guarda_unidad_suelta_sin_palabra_de_unidad():
+    from pedidos.reglas import validar_unidades
+    e = ext(item("energía max", ["B11"], 5, "suelta"))
+    assert validar_unidades(e, ["quiero 5 energía max 473 ml"]).items[0].unidad == "venta"
+    assert validar_unidades(e, ["quiero 48 latas de energía max"]).items[0].unidad == "suelta"
+
+
 def test_fuera_de_alcance(cat):
     r = pedir(cat, ext(es_pedido=False))
     assert (r.estado, r.lineas, r.total, r.fecha_entrega) == ("fuera_de_alcance", [], 0.0, None)

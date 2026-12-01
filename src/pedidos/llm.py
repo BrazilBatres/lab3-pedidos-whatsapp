@@ -45,10 +45,14 @@ REGLAS DE INTERPRETACIÓN
    null si no dice cantidad ("y unas manías", "y también kola norte 1.5"). Formatos como
    "naranjita 600: 3" o "- jabon rosa: 3" significan cantidad 3.
 3. unidad:
-   - "venta": fardo, caja, cajita, display, quintal, paquete de venta, o cuando no dice unidad ("3 de kola").
-   - "suelta": botellas, latas, bolsas, bolsitas, sobres, unidades, rollos, piezas sueltas.
+   - "venta" (lo normal): fardo, caja, cajita, display, quintal, o cuando NO escribe ninguna unidad.
+     "5 energía max", "seis shampoo brisa", "papel suave 4: 3", "3 papitas doradas",
+     "5 espagueti bella", "2 te frio quetzal" -> unidad "venta" (el número es de unidades de venta).
+   - "suelta": SOLO si el cliente escribe explícitamente la palabra de la unidad individual:
+     botellas, latas, bolsas, bolsitas, sobres, unidades, rollos, piezas.
    - "docena": docenas.
-   Ojo: palabras que son parte del nombre del producto ("shampoo brisa sobre 10 ml") NO son la unidad.
+   Ojo: números y palabras que son parte del nombre del producto ("papel suave 4", "kola 600",
+   "shampoo brisa sobre 10 ml") NO son la cantidad ni la unidad.
 4. accion:
    - "agregar" para lo que pide.
    - "corregir" cuando el cliente reemplaza explícitamente una cantidad anterior ("no, mejor que
@@ -114,7 +118,7 @@ class InterpreteLLM:
 
             llm = ChatOpenAI(
                 model=modelo, base_url=OPENROUTER_URL, api_key=os.getenv("OPENROUTER_API_KEY", ""),
-                temperature=0, timeout=self.timeout, max_retries=1,
+                temperature=0, timeout=self.timeout, max_retries=2,
                 extra_body={"usage": {"include": True}},  # OpenRouter devuelve el costo real
             )
             self._cadenas[modelo] = llm.with_structured_output(Extraccion, method="function_calling", include_raw=True)
