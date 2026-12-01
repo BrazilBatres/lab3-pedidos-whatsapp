@@ -10,3 +10,4 @@ mlruns/
 mlartifacts/
 *.db
 eval/resultados/
+*.pdf

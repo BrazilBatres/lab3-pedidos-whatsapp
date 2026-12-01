@@ -1,0 +1,37 @@
+# Levanta la API (puerto 8000) y MLflow (puerto 5000): docker compose up -d --build
+services:
+  mlflow:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      DATOS_DIR: /datos
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - ${DATOS_HOST:-./datos_publicados}:/datos:ro
+    # La API NO depende de que MLflow esté sano: arranca y responde aunque MLflow no esté.
+    depends_on:
+      mlflow:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  mlflow_data:
