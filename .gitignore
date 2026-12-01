@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+datos_publicados/
+datos/
+lab3.zip
+mlruns/
+mlartifacts/
+*.db
+eval/resultados/
